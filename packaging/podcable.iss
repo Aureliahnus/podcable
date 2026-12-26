@@ -36,17 +36,26 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\Podcable.exe"; Description: "Open Podcable"; Flags: nowait postinstall skipifsilent
 
-[UninstallRun]
-Filename: "{sys}\taskkill.exe"; Parameters: "/f /im Podcable.exe"; Flags: runhidden; RunOnceId: "stop"
-
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\data"
 
 [Code]
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+procedure StopApp();
 var
   Code: Integer;
 begin
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im Podcable.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /t /im Podcable.exe', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) then
+    Sleep(2000);  // its web view lets go of its files a moment later
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  StopApp();
   Result := '';
+end;
+
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+begin
+  if Step = usUninstall then
+    StopApp();
 end;

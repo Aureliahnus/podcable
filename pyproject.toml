@@ -1,6 +1,6 @@
 [project]
 name = "podcable"
-version = "1.0.0"
+version = "1.0.1"
 description = "Plays everything your Windows PC plays on a HomePod or a HomePod stereo pair, over AirPlay 2."
 readme = "README.md"
 license = "MIT"
