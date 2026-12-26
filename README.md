@@ -72,7 +72,7 @@ Every packet says when it must be heard, so both speakers of a pair play it at t
 
 Good to know:
 
-- Sound at another rate is converted to 44.1 kHz first. At 44.1 kHz / 16 bit it is sent unchanged, except for a blended one-frame correction now and then (about one a second on the test PC) that keeps the PC and HomePod clocks together.
+- Sound at another rate is converted to 44.1 kHz first. At 44.1 kHz / 16 bit it is sent unchanged, except for a blended one-frame correction now and then (none to about one a second in tests, depending on the output) that keeps the PC and HomePod clocks together.
 - A picture on the PC is not delayed to match, so video and games run ahead of the sound by the chosen delay. Many video players can shift the sound to fit.
 - Tested with HomePod mini, alone and as a stereo pair. Other HomePods should work; reports are welcome. Other AirPlay speakers are not supported.
 - AirPlay 2 has no public specification. An Apple update can break this.
