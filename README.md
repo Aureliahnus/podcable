@@ -79,7 +79,7 @@ Good to know:
 
 - Sound at another rate is converted to 44.1 kHz first. At 44.1 kHz / 16 bit it is sent unchanged, except for a blended one-frame correction now and then (none to about one a second in tests, depending on the output) that keeps the PC and HomePod clocks together.
 - A picture on the PC is not delayed to match, so video and games run ahead of the sound by the chosen delay. Many video players can shift the sound to fit.
-- The volume keys do not change the HomePod; use the slider in the window.
+- The volume and mute keys change the HomePod while **HomePod** is the chosen Windows output. Without that entry, use the slider in the window.
 - The microphones of a HomePod cannot be used. It offers no such thing to other devices.
 - Tested with HomePod mini (2nd generation), alone and as a stereo pair. Other HomePods should work; reports are welcome. Other AirPlay speakers are not supported.
 - AirPlay 2 has no public specification. An Apple update can break this.

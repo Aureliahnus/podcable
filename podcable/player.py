@@ -92,6 +92,25 @@ class Player:
         except (OSError, EOFError, ValueError, KeyError, TypeError) as e:
             log.debug("volume not read: %r", e)
 
+    def _follow_volume(self, volume):
+        """Pass a change of the Windows volume to the HomePod, and one made anywhere else to Windows."""
+        now, wanted = volume.get(), self.settings["volume"]
+        if now != self.windows_volume:
+            self.set(volume=now)
+        elif wanted is not None and wanted != now:
+            volume.set(wanted)
+            now = volume.get()
+        self.windows_volume = now
+
+    def _woken(self, volume):
+        """Wait a second for a reason to stop playing, minding the volume keys meanwhile."""
+        for _ in range(10):
+            if self.wake.wait(0.1):
+                return True
+            if volume:
+                self._follow_volume(volume)
+        return False
+
     def close(self):
         self.quit.set()
         self.wake.set()
@@ -147,7 +166,7 @@ class Player:
         output.offer(True)  # it stays through a reconnect, so the sound does not jump to the PC speakers
         self.source = output_in_use()
         wifi = QuietWifi()
-        capture = stream = None
+        capture = stream = volume = None
         try:
             capture = Capture(self.settings["source"])
             stream = Stream(capture, [m[:2] for m in target.members], self.settings["latency_ms"], self.settings["volume"],
@@ -157,8 +176,10 @@ class Player:
             if self.settings["volume"] is None:
                 self._read_volume(stream)
             self._say(f"Playing on {target.name}", "on")
+            volume = output.volume()
+            self.windows_volume = volume and volume.get()  # Windows takes over the HomePod's level, never the reverse
             reported = asked = time.monotonic()
-            while not self.wake.wait(1):
+            while not self._woken(volume):
                 if stream.ended:
                     reason, dropped = stream.ended, stream.dropped
                     stream.close()
@@ -181,6 +202,8 @@ class Player:
                     log.info("%s", stream.stats())
         finally:
             self.stream, self.settings["volume"] = None, None
+            if volume:
+                volume.close()
             if stream:
                 stream.close()
             if capture:

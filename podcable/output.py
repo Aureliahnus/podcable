@@ -38,21 +38,74 @@ def find(part):
     return None
 
 
+def call(this, method, *args):
+    table = ctypes.cast(ctypes.cast(this, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+    ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *(type(a) for a in args))(table[method])(this, *args)
+
+
+def create(clsid, iid):
+    this = ctypes.c_void_p()
+    ctypes.OleDLL("ole32").CoCreateInstance(uuid.UUID(clsid).bytes_le, None, 23, uuid.UUID(iid).bytes_le, ctypes.byref(this))
+    return this
+
+
 def policy(method, *args):
     """Call the interface behind the Windows sound settings. It is undocumented, unchanged since Windows 7, and needs no administrator."""
-    ole = ctypes.OleDLL("ole32")
-    clsid, iid = (uuid.UUID(x).bytes_le for x in ("870af99c-171d-4f9e-af0d-e63df40c2bc9", "f8679f50-850a-41cf-9c72-430f290290c8"))
     ctypes.windll.ole32.CoInitializeEx(None, 0)
     try:
-        this = ctypes.c_void_p()
-        ole.CoCreateInstance(clsid, None, 23, iid, ctypes.byref(this))
-        table = ctypes.cast(ctypes.cast(this, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+        this = create("870af99c-171d-4f9e-af0d-e63df40c2bc9", "f8679f50-850a-41cf-9c72-430f290290c8")
         try:
-            ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *(type(a) for a in args))(table[method])(this, *args)
+            call(this, method, *args)
         finally:
-            ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(table[2])(this)
+            call(this, 2)
     finally:
         ctypes.windll.ole32.CoUninitialize()
+
+
+class Volume:
+    """The volume Windows shows for the HomePod entry, in percent, 0 while muted. It does not change the captured sound.
+
+    Use it on the thread that made it.
+    """
+
+    def __init__(self, device):
+        self.this = ctypes.c_void_p()
+        ctypes.windll.ole32.CoInitializeEx(None, 0)
+        try:
+            devices, found = create("bcde0395-e52f-467c-8e3d-c4579291692e", "a95664d2-9614-4f35-a746-de8db63617e6"), ctypes.c_void_p()
+            try:
+                call(devices, 5, ctypes.c_wchar_p(device), ctypes.pointer(found))
+                call(found, 3, ctypes.c_char_p(uuid.UUID("5cdf2c82-841e-4546-9722-0cf74078229a").bytes_le), ctypes.c_uint(23),
+                     ctypes.c_void_p(), ctypes.pointer(self.this))
+            finally:
+                for this in filter(None, (found, devices)):
+                    call(this, 2)
+        except BaseException:
+            ctypes.windll.ole32.CoUninitialize()
+            raise
+
+    def get(self):
+        level, muted = ctypes.c_float(), ctypes.c_int()
+        call(self.this, 9, ctypes.pointer(level))
+        call(self.this, 15, ctypes.pointer(muted))
+        return 0 if muted.value else round(level.value * 100)
+
+    def set(self, percent):
+        call(self.this, 7, ctypes.c_float(percent / 100), ctypes.c_void_p())
+        call(self.this, 14, ctypes.c_int(0), ctypes.c_void_p())
+
+    def close(self):
+        call(self.this, 2)
+        ctypes.windll.ole32.CoUninitialize()
+
+
+def volume():
+    """The Volume of the HomePod entry, or None without one."""
+    try:
+        device = OURS.exists() and find(OUTPUT)
+        return Volume(device[0]) if device else None
+    except OSError as e:
+        log.warning("the volume keys will not change the HomePod: %s", e)
 
 
 def show(part, on):
@@ -88,3 +141,7 @@ def release():
     for part in PARTS:
         rename(part, part[2])
         show(part, True)
+    level = volume()
+    if level:
+        level.set(100)
+        level.close()
