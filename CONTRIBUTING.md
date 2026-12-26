@@ -15,6 +15,8 @@ uv run pytest                         # about 30 s, needs no HomePod
 
 The tests run the whole sender against simulated HomePods, single and paired. Quit Podcable first: both use UDP ports 319 and 320.
 
+The HomePod output belongs to the installed app. To work on it from source, install VB-CABLE and create an empty file `homepod-output` next to `.venv`.
+
 ## Build the installer
 
 ```powershell
@@ -36,6 +38,7 @@ Set the version in `pyproject.toml`, run `uv lock`, commit, and push a tag such 
 | `stream.py` | Packets, timing, resends, clock drift |
 | `clock.py` | PTP: follows a single HomePod, leads a stereo pair |
 | `ap2.py` | Pairing, encryption, session control |
+| `output.py` | The HomePod entry in the Windows output list (VB-CABLE, renamed and shown while connected) |
 | `wifi.py` | Holds back Windows Wi-Fi scans while playing |
 | `find.py`, `player.py` | Discovery, reconnecting, states |
 | `window.py`, `window.html` | The window and the tray icon |

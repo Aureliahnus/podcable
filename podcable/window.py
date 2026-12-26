@@ -25,6 +25,8 @@ def describe(player):
             both = "Connected to both speakers." if len(player.where.members) > 1 else "Connected."
             stream = player.stream
             if stream and now_ns() - stream.heard > QUIET_NS:
+                if "homepod" in (player.source or "").lower():
+                    return f"Connected to {where}.", "Nothing is playing on the HomePod output. Choose it in the Windows sound menu."
                 return f"Connected to {where}.", "Nothing is playing on your PC right now."
             return f"Your PC is playing on {where}.", both
         case "off":
@@ -151,13 +153,27 @@ def run(player, hidden, reopen, storage):
         icon.stop()
         window.destroy()
 
+    def when_windows_ends():
+        """Windows may close the app at sign-out: do not hold that up, and take the HomePod output away in time."""
+        def allow(_, args):
+            args.Cancel = args.Cancel and str(args.CloseReason) != "WindowsShutDown"
+
+        def closed(_, args):
+            if str(args.CloseReason) == "WindowsShutDown":
+                player.close()
+
+        window.native.FormClosing += allow
+        window.native.FormClosed += closed
+
     window.events.closing += closing
+    window.events.before_show += when_windows_ends
     window.events.shown += lambda: dark_title(NAME)
     icon = pystray.Icon("podcable", picture("Connecting"), NAME, Menu(
         Item(lambda _: tray_state(player), None, enabled=False),
         Item("Open", show, default=True),
         Item("Play on HomePod", lambda: player.set(on=not player.settings["on"]), checked=lambda _: player.settings["on"]),
         Item("Quit", leave)))
+    icon._message_handlers[0x11] = lambda *_: True  # WM_QUERYENDSESSION: the library says no, which holds up shutting down
 
     def refresh():
         state = tray_state(player)

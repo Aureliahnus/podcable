@@ -103,3 +103,5 @@ def test_which_outputs_are_captured():
     assert picked(Api(), default=3) == ["Speakers (R)"]
     assert picked(Api(), "media") == [names[1]]
     assert picked(Api("HomePod (Cable)")) == ["HomePod (Cable)"]
+    own = "HomePod (VB-Audio Virtual Cable)"
+    assert picked(Api("HomePod (Realtek)", own)) == [own]

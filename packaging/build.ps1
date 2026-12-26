@@ -16,6 +16,14 @@ foreach ($package in Get-ChildItem .venv\Lib\site-packages -Directory -Filter *.
     if ($files) { Copy-Item $files.FullName (New-Item -ItemType Directory -Force (Join-Path $licences ($package.Name -replace '\.dist-info$'))) }
 }
 
+# VB-CABLE, unchanged as its licence asks. A new package needs a new hash.
+$cable = 'build\vbcable'
+if (-not (Test-Path $cable)) {
+    Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip -OutFile build\vbcable.zip -UseBasicParsing
+    if ((Get-FileHash build\vbcable.zip).Hash -ne 'BC44E8974191A5A2427D6C979E2DAB08DBB09925F3F435DFA2F0BA3E45B6EB90') { throw 'VB-CABLE changed' }
+    Expand-Archive build\vbcable.zip $cable
+}
+
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6", "${env:ProgramFiles(x86)}\Inno Setup 6") |
     ForEach-Object { Join-Path $_ 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 is missing: winget install JRSoftware.InnoSetup' }

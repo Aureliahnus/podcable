@@ -14,7 +14,7 @@ DESK = Target("Desk", (("10.0.0.3", "Desk", "c"),))
 def player(monkeypatch):
     monkeypatch.setattr(window, "starts_with_windows", lambda value=None: bool(value))
     settings = {"speaker": None, "latency_ms": 200, "volume": 60, "source": None, "on": True}
-    return SimpleNamespace(settings=settings, set=lambda **kw: settings.update(kw), phase="on", where=PAIR, detail="",
+    return SimpleNamespace(settings=settings, set=lambda **kw: settings.update(kw), phase="on", where=PAIR, detail="", source="Speakers",
                            stream=SimpleNamespace(heard=now_ns()), finder=SimpleNamespace(targets=lambda: [PAIR, DESK]))
 
 
@@ -34,6 +34,8 @@ def test_every_state_has_its_words_and_icon(player):
 def test_silence_is_not_called_playing(player):
     player.stream.heard = now_ns() - 6_000_000_000
     assert window.describe(player) == ("Connected to Bedroom.", "Nothing is playing on your PC right now.")
+    player.source = "HomePod (VB-Audio Virtual Cable"
+    assert "Choose it in the Windows sound menu" in window.describe(player)[1]
 
 
 def test_page_state(player):

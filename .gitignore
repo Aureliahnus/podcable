@@ -4,6 +4,7 @@ __pycache__/
 build/
 dist/
 data/
+homepod-output
 
 # Notes that stay on the author's machine
 PROGRESS.md

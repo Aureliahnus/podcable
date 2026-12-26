@@ -26,6 +26,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - run: packaging\build.ps1
+      - name: Install it, driver included
+        timeout-minutes: 5
+        run: |
+          Start-Process dist\Podcable-Setup.exe '/VERYSILENT /SUPPRESSMSGBOXES /TASKS=output' -Wait
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Podcable\homepod-output")) { throw 'the driver was not installed' }
       - run: gh release create $env:GITHUB_REF_NAME dist\Podcable-Setup.exe --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

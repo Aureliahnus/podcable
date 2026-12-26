@@ -27,7 +27,11 @@ def main():
     ap.add_argument("--latency", type=int, metavar="MS", help="delay for this run (75 to 2000)")
     ap.add_argument("--volume", type=int, metavar="PERCENT", help="speaker volume for this run")
     ap.add_argument("--seconds", type=float, help="stop after this long (console)")
+    ap.add_argument("--output", choices=("hide", "release"), help=argparse.SUPPRESS)  # for the installer
     args = ap.parse_args()
+    if args.output:
+        from .output import offer, release
+        return offer(False) if args.output == "hide" else release()
     if args.latency and not 75 <= args.latency <= 2000:
         ap.error("--latency must be between 75 and 2000")
 

@@ -328,6 +328,8 @@ def test_after_a_hang_up(monkeypatch, busy):
             time.sleep(0.05)
         assert test(), p.status
 
+    offered = []
+    monkeypatch.setattr(P.output, "offer", offered.append)
     monkeypatch.setattr(P, "Finder", Finder)
     monkeypatch.setattr(P, "Capture", lambda _name: Source(0.1))
     pod = FakeHomePod("127.0.0.6", lead=True)
@@ -346,3 +348,5 @@ def test_after_a_hang_up(monkeypatch, busy):
     finally:
         p.close()
         pod.close()
+    # The Windows output goes away when someone else took the speaker, stays through a reconnect, and never outlives the app.
+    assert offered[0] and not offered[-1] and (False in offered[:-1]) == busy

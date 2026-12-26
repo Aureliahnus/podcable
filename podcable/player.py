@@ -7,8 +7,9 @@ import threading
 import time
 from pathlib import Path
 
+from . import output
 from .ap2 import HomePodError, in_use
-from .audio import Capture
+from .audio import Capture, dedicated
 from .find import Finder
 from .stream import Stream
 from .wifi import QuietWifi
@@ -41,9 +42,9 @@ def output_in_use():
         winmm.waveOutGetDevCapsW(ctypes.c_void_p(number), caps, 84)
         return caps[4:36].split("\0")[0]
 
-    dedicated = [n for n in map(name, range(winmm.waveOutGetNumDevs())) if "homepod" in n.lower()]
-    if dedicated:
-        return dedicated[0]
+    named = dedicated(map(name, range(winmm.waveOutGetNumDevs())))
+    if named:
+        return named
     number, flags = ctypes.c_uint(0), ctypes.c_uint(0)
     winmm.waveOutMessage.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
     winmm.waveOutMessage(0xFFFFFFFF, 0x2015, ctypes.byref(number), ctypes.byref(flags))  # DRVM_MAPPER_PREFERRED_GET
@@ -63,7 +64,7 @@ class Player:
         self.finder = Finder()
         self.status = "Starting"
         self.phase, self.where, self.detail = "connecting", None, ""  # what the window and the tray show
-        self.stream = None
+        self.stream = self.source = None
         self.wake, self.quit = threading.Event(), threading.Event()
         self.thread = threading.Thread(target=self._run, name="player", daemon=True)
         self.thread.start()
@@ -109,11 +110,13 @@ class Player:
         while not self.quit.is_set():
             self.wake.clear()
             if not self.settings["on"]:
+                output.offer(False)
                 self._say("Off", "off")
                 self.wake.wait()
                 continue
             target = choose(self.finder.targets(), self.settings["speaker"])
             if not target:
+                output.offer(False)
                 self._say("Looking for a HomePod", "looking")
                 self.wake.wait(2)
                 continue
@@ -124,6 +127,7 @@ class Player:
                 continue
             except TakenOver as e:  # someone chose the speaker elsewhere: do not fight over it
                 self.settings["on"] = False
+                output.offer(False)
                 self._say(str(e), "taken")
                 self.wake.wait()
                 continue
@@ -133,13 +137,15 @@ class Player:
                 known = isinstance(e, (HomePodError, LookupError)) and str(e)
                 self._say(f"{e or type(e).__name__} Trying again.", "bad", known or "The connection dropped.")
             self.wake.wait(min(30, 2 ** failures))
+        output.offer(False)
 
     def _play(self, target):
         """Play until a setting, the output or the speaker set changes. Raises when the stream breaks."""
         self.where = target
         if self.phase != "bad":  # keep showing the reason while retrying
             self._say(f"Connecting to {target.name}", "connecting")
-        output = output_in_use()
+        output.offer(True)  # it stays through a reconnect, so the sound does not jump to the PC speakers
+        self.source = output_in_use()
         wifi = QuietWifi()
         capture = stream = None
         try:
@@ -160,7 +166,7 @@ class Player:
                     if dropped and not self.wake.wait(3) and in_use(target.members[0][0]):
                         raise TakenOver(f"{target.name} is playing from another device. Click to take it back.")
                     raise ConnectionError(f"Stream stopped: {reason}.")
-                if not capture.alive() or not self.settings["source"] and output_in_use() != output:
+                if not capture.alive() or not self.settings["source"] and output_in_use() != self.source:
                     log.info("the Windows output changed")
                     return
                 now = choose(self.finder.targets(), target.members[0][2])

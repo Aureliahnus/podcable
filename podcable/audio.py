@@ -8,6 +8,8 @@ from collections import deque
 import numpy as np
 import pyaudiowpatch as pa
 
+from .output import DRIVER
+
 log = logging.getLogger("homepod")
 
 RATE = 44100
@@ -76,8 +78,13 @@ def loopbacks(api):
     return list(api.get_loopback_device_info_generator())
 
 
+def dedicated(names):
+    """The output that is only for the HomePod: Podcable's own, else one the user named "HomePod"."""
+    return next(iter(sorted((n for n in names if "homepod" in n.lower()), key=lambda n: DRIVER not in n)), None)
+
+
 def pick(api, name=None):
-    """Outputs to capture: the one whose name contains `name`, else one the user named "HomePod", else the Windows default.
+    """Outputs to capture: the one whose name contains `name`, else the one for the HomePod, else the Windows default.
 
     An output named HomePod lets Windows and SteelSeries Sonar send sound here like to any other speaker. Without it,
     SteelSeries Sonar splits apps over several virtual outputs and then boosts and equalizes them for a headset, so all
@@ -88,9 +95,9 @@ def pick(api, name=None):
         if not found:
             raise LookupError(f"No Windows output matches \"{name}\".")
         return found
-    dedicated = [d for d in loopbacks(api) if "homepod" in d["name"].lower()][:1]
-    if dedicated:
-        return dedicated
+    own = dedicated(d["name"] for d in loopbacks(api))
+    if own:
+        return [d for d in loopbacks(api) if d["name"] == own][:1]
     default = api.get_default_wasapi_loopback()
     if "SteelSeries Sonar" not in default["name"]:
         return [default]

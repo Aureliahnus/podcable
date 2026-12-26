@@ -14,6 +14,7 @@
 Podcable sends what your Windows PC plays to a HomePod, or to both halves of a stereo pair, over AirPlay 2. Music, games, video: anything with sound.
 
 - **Lossless link.** ALAC at 44.1 kHz / 16 bit, the best format a HomePod takes live.
+- **A real Windows output.** Choose HomePod in the sound menu like any other speaker.
 - **Low delay.** 200 ms to start with, and 100 to 500 ms to choose from.
 - **Real stereo pairs.** Make or split the pair in the Home app and Podcable follows.
 - **Stays out of the way.** One small window, one tray icon, no account.
@@ -23,20 +24,23 @@ Podcable sends what your Windows PC plays to a HomePod, or to both halves of a s
 You need Windows 10 or 11 (64-bit) and a HomePod on the same network.
 
 1. **Let the PC in.** On your iPhone, open Home > **...** > Home Settings > Speakers & TV and choose **Anyone On the Same Network**.
-2. **Install.** Download [Podcable-Setup.exe](https://github.com/dannypaws222-hue/podcable/releases/latest/download/Podcable-Setup.exe) and run it. It installs for you only and needs no administrator rights.
-3. **Play something.** Podcable connects to the first HomePod it finds. Pick another one in the window.
+2. **Install.** Download [Podcable-Setup.exe](https://github.com/dannypaws222-hue/podcable/releases/latest/download/Podcable-Setup.exe) and run it. Keep **Add "HomePod" to the Windows sound outputs** ticked.
+3. **Play something.** Podcable connects to the first HomePod it finds; pick another one in the window. Then choose **HomePod** in the Windows sound output list (<kbd>Win</kbd>+<kbd>Ctrl</kbd>+<kbd>V</kbd> on Windows 11).
 
 The installer is not signed, so Windows may show "Windows protected your PC". Choose **More info > Run anyway**, or [build it yourself](CONTRIBUTING.md). If Windows Firewall asks, allow Podcable on private networks.
 
-### Hear it only on the HomePod
+### The HomePod output
 
-At first Podcable copies your normal Windows output, so your PC speakers play too, a moment earlier. To send sound to the HomePod alone, give it an output of its own:
+While Podcable is connected, **HomePod** is in the Windows sound output list. Choose it there for everything, or for single apps in the volume mixer; your PC speakers stay silent. When you switch Podcable off or another device takes the HomePod, the entry goes away and Windows returns to the output you used before.
 
-1. In Settings > System > Sound, open an output you do not use, such as an empty headphone or optical jack, and rename it to **HomePod**.
-2. Set its format to 44.1 kHz there, so nothing needs converting.
-3. Choose **HomePod** as the output in Windows, or for single apps in the volume mixer.
+Windows only lists outputs that have a driver, so the installer offers to add [VB-CABLE](https://www.vb-cable.com) by VB-Audio. It is donationware: if you find it useful, consider a donation to its author. This is the one step that asks for an administrator. Restart Windows once if HomePod does not appear. Uninstalling Podcable removes the driver too.
 
-Podcable then plays only what is sent there. This also works as an output in SteelSeries Sonar, after its equalizer; restart SteelSeries GG to see the new name.
+You can also leave the driver out:
+
+- Podcable then copies your normal Windows output, and your PC speakers play too, a moment earlier.
+- Or rename an output you do not use to **HomePod** in Settings > System > Sound. Podcable then plays only what is sent there.
+
+If you already use VB-CABLE for something else, the installer leaves it alone unless you tick the box.
 
 ## Use
 
@@ -59,6 +63,7 @@ The window says what is going on. Close it and the music keeps playing; the tray
 | Looking for your HomePod, forever | Same Wi-Fi for PC and HomePod, no guest network, VPN off |
 | The clock messages do not reach this PC | Allow Podcable in Windows Firewall on private networks |
 | Another AirPlay app is in the way | Close other AirPlay senders and receivers on the PC |
+| Connected, but no sound | Choose **HomePod** as the output in Windows |
 | Crackling or gaps | Raise the delay. Turning Bluetooth off or using a network cable helps too |
 | No window opens | Install Microsoft's [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/); Windows 11 already has it |
 
@@ -74,7 +79,9 @@ Good to know:
 
 - Sound at another rate is converted to 44.1 kHz first. At 44.1 kHz / 16 bit it is sent unchanged, except for a blended one-frame correction now and then (none to about one a second in tests, depending on the output) that keeps the PC and HomePod clocks together.
 - A picture on the PC is not delayed to match, so video and games run ahead of the sound by the chosen delay. Many video players can shift the sound to fit.
-- Tested with HomePod mini, alone and as a stereo pair. Other HomePods should work; reports are welcome. Other AirPlay speakers are not supported.
+- The volume keys do not change the HomePod; use the slider in the window.
+- The microphones of a HomePod cannot be used. It offers no such thing to other devices.
+- Tested with HomePod mini (2nd generation), alone and as a stereo pair. Other HomePods should work; reports are welcome. Other AirPlay speakers are not supported.
 - AirPlay 2 has no public specification. An Apple update can break this.
 - Podcable collects nothing. It talks only to your speakers, and its settings and log stay on your PC.
 
@@ -84,6 +91,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for running from source, tests and a map 
 
 ## Credits and licence
 
-[MIT](LICENSE). The code was written from scratch, with protocol facts learned from the sources of [WinPods](https://github.com/sheepy928/WinPods) and [pyatv](https://github.com/postlund/pyatv), and from the documentation of [saundo](https://github.com/4202217/saundo). The installer includes other open source packages, among them pystray (LGPL-3.0); their licences are in its `licenses` folder.
+[MIT](LICENSE). The code was written from scratch, with protocol facts learned from the sources of [WinPods](https://github.com/sheepy928/WinPods) and [pyatv](https://github.com/postlund/pyatv), and from the documentation of [saundo](https://github.com/4202217/saundo). The HomePod output uses VB-CABLE by [VB-Audio](https://vb-audio.com), donationware that the installer carries unchanged; it is not under the MIT licence. The installer includes other open source packages, among them pystray (LGPL-3.0); their licences are in its `licenses` folder.
 
 Podcable is an independent project, not affiliated with or endorsed by Apple. HomePod, AirPlay and iPhone are trademarks of Apple Inc.
