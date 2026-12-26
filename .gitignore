@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+build/
+dist/
+data/
+
+# Notes that stay on the author's machine
+PROGRESS.md
+CLAUDE.md
+AGENTS.md
+.claude/
+.agents/

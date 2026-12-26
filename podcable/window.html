@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Podcable</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --win:#f7f7f5; --field:#ebecea; --hover:#e3e4e2; --track:#c9cccb; --off:#7b8180; --ink:#191b1c; --soft:#5a5f61;
+  --live:#157a5a; --knob:#fff; --warn:#944508;
+}
+@media (prefers-color-scheme:dark){:root{
+  --win:#1b1d1e; --field:#292c2e; --hover:#313537; --track:#555b5e; --off:#7e8588; --ink:#f0f1ef; --soft:#a6acad;
+  --live:#4fc79b; --knob:#101a16; --warn:#f0a36a;
+}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:var(--win);color:var(--ink);
+  padding:28px 24px 24px;display:flex;flex-direction:column;gap:24px;user-select:none;cursor:default;overflow:hidden auto}
+h1{font:600 36px/1.08 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.015em;text-wrap:balance}
+header p{margin-top:10px;color:var(--soft);user-select:text}
+[data-phase=bad] header p,[data-phase=taken] header p{color:var(--warn)}
+main{margin-top:auto;display:grid;gap:6px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--field);border-radius:8px;
+  padding:0 14px;min-height:50px}
+.item>:last-child{flex:none}
+label,.name{white-space:nowrap}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--live);outline-offset:3px;border-radius:6px}
+select{appearance:none;border:0;background:none;font-weight:600;text-align:right;text-align-last:right;height:44px;
+  max-width:210px;padding:0 22px 0 8px;cursor:pointer;text-overflow:ellipsis;
+  background:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" stroke="%23808688" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M2 4l4 4 4-4"/%3E%3C/svg%3E') no-repeat right 4px center}
+option{background:var(--win);color:var(--ink);font-weight:400}
+.sw{position:relative;width:46px;height:44px;border:0;background:none;padding:0;cursor:pointer}
+.sw i{position:absolute;inset:9px 0;border-radius:13px;background:var(--off);transition:background-color .15s ease-out}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--knob);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.sw[aria-checked=true] i{background:var(--live)}
+.sw[aria-checked=true] i::after{transform:translateX(20px)}
+.sw:active i::after{scale:.92}
+.vol{display:flex;align-items:center;gap:10px;will-change:transform} /* own layer: WebView2 left half a knob behind */
+output{width:42px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;width:142px;height:44px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+  background:linear-gradient(var(--live),var(--live)) 0/calc(var(--v,0)*1%) 100% no-repeat,var(--track)} /* taste-skill-ignore: two flat halves of a slider */
+input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:var(--ink)}
+input:disabled{cursor:default}
+input:disabled::-webkit-slider-thumb{background:var(--off)}
+@media (hover:hover){.item:hover{background:var(--hover)}}
+@media (prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
+@media (forced-colors:active){.sw i{border:1px solid ButtonText}.sw i::after{background:ButtonText}
+  .sw[aria-checked=true] i{background:Highlight;forced-color-adjust:none}}
+</style>
+<body data-phase="connecting">
+<header>
+  <h1 id="headline" role="status">Starting.</h1>
+  <p id="detail">&nbsp;</p>
+</header>
+<main>
+  <div class="item"><span class="name" id="n-on">Play on HomePod</span>
+    <button class="sw" id="on" role="switch" aria-checked="false" aria-labelledby="n-on"><i></i></button></div>
+  <div class="item"><label for="speaker">Speaker</label><select id="speaker"></select></div>
+  <div class="item"><label for="volume">Volume</label>
+    <div class="vol"><input id="volume" type="range" min="0" max="100" value="0" disabled><output id="level" for="volume">&#8211;</output></div></div>
+  <div class="item"><label for="latency">Delay</label><select id="latency"></select></div>
+  <div class="item"><span class="name" id="n-login">Start with Windows</span>
+    <button class="sw" id="login" role="switch" aria-checked="false" aria-labelledby="n-login"><i></i></button></div>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+let held = 0                                  // until when the slider belongs to the person moving it
+let pending = null
+
+function text(el, value) { if (el.textContent !== value) el.textContent = value }
+
+function options(select, list, value) {
+  if (document.activeElement === select && select.dataset.open) return
+  const key = JSON.stringify(list)
+  if (select.dataset.key !== key) {
+    select.replaceChildren(...list.map(([v, label]) => new Option(label, v)))
+    select.dataset.key = key
+  }
+  if (select.value !== String(value)) select.value = value
+}
+
+function level(v) {
+  $('volume').value = v
+  $('volume').style.setProperty('--v', v)
+  text($('level'), v + '%')
+}
+
+function show(s) {
+  document.body.dataset.phase = s.phase
+  text($('headline'), s.headline)
+  text($('detail'), s.detail)
+  $('on').setAttribute('aria-checked', s.on)
+  $('login').setAttribute('aria-checked', s.login)
+  options($('speaker'), s.speakers, s.speaker)
+  options($('latency'), s.latencies, s.latency)
+  $('volume').disabled = s.volume === null
+  if (s.volume === null) { $('volume').style.setProperty('--v', 0); text($('level'), '\u2013') }
+  else if (Date.now() > held) level(s.volume)
+}
+
+async function refresh() { show(await pywebview.api.state()) }
+async function change(key, value) { await pywebview.api.change(key, value); refresh() }
+
+for (const id of ['on', 'login'])
+  $(id).onclick = () => {
+    const next = $(id).getAttribute('aria-checked') !== 'true'
+    $(id).setAttribute('aria-checked', next)
+    change(id, next)
+  }
+for (const id of ['speaker', 'latency']) {
+  $(id).onpointerdown = () => { $(id).dataset.open = 1 }
+  $(id).onblur = () => { delete $(id).dataset.open }
+  $(id).onchange = () => { delete $(id).dataset.open; change(id, $(id).value) }
+}
+$('volume').oninput = () => {
+  held = Date.now() + 6000                    // the HomePod reports its level every few seconds
+  level(+$('volume').value)
+  pending ??= setTimeout(() => { pending = null; pywebview.api.change('volume', +$('volume').value) }, 90)
+}
+addEventListener('pywebviewready', () => { refresh(); setInterval(() => { if (!document.hidden) refresh() }, 500) })
+</script>
+</body>
+</html>

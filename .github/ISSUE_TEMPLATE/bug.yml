@@ -1,0 +1,28 @@
+name: Something does not work
+description: No sound, crackling, no connection, or the app misbehaves.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Your speaker
+      placeholder: HomePod mini, stereo pair, software 26.1
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Your PC
+      placeholder: Windows 11 25H2, on Wi-Fi 6, Podcable 1.0.0
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Log
+      description: >-
+        The end of %LOCALAPPDATA%\Programs\Podcable\data\podcable.log. It names your speakers and their local
+        addresses; replace what you do not want to share.
+      render: text

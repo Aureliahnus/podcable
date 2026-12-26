@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" role="img" aria-labelledby="t d" font-family="'Segoe UI Variable Text','Segoe UI',-apple-system,Helvetica,Arial,sans-serif">
+  <title id="t">How Podcable works</title>
+  <desc id="d">Podcable captures what Windows plays, converts it to lossless packets, and sends them over Wi-Fi to each HomePod with the moment each one must be played. The HomePods share a clock with the PC and ask again for lost packets.</desc>
+  <rect width="1200" height="400" rx="14" fill="#1b1d1e"/>
+  <g fill="#f0f1ef" font-size="23" font-weight="600">
+    <text x="56" y="76">Windows</text><text x="420" y="76">Podcable</text><text x="905" y="76">HomePod, or a pair</text>
+  </g>
+  <g fill="#292c2e">
+    <rect x="56" y="104" width="220" height="50" rx="8"/><rect x="56" y="162" width="220" height="50" rx="8"/><rect x="56" y="220" width="220" height="50" rx="8"/>
+    <rect x="420" y="104" width="284" height="50" rx="8"/><rect x="420" y="162" width="284" height="50" rx="8"/><rect x="420" y="220" width="284" height="50" rx="8"/>
+  </g>
+  <g fill="#f0f1ef" font-size="18">
+    <text x="74" y="135">Music</text><text x="74" y="193">Games</text><text x="74" y="251">Video and calls</text>
+    <text x="438" y="135">Capture what plays</text><text x="438" y="193">Lossless, 44.1 kHz / 16 bit</text><text x="438" y="251">Encrypt and stamp the time</text>
+  </g>
+  <g>
+    <g id="s"><circle cx="965" cy="187" r="60" fill="#d9dcda"/><circle cx="965" cy="187" r="56" fill="#2b2e30"/><circle cx="965" cy="187" r="34" fill="#141617"/><circle cx="965" cy="187" r="20" fill="#4fc79b"/></g>
+    <use href="#s" x="140"/>
+  </g>
+  <g stroke="#4fc79b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M296 187H398M388 177l10 10-10 10"/>
+    <path d="M724 187H882M872 177l10 10-10 10"/>
+  </g>
+  <text x="803" y="168" fill="#4fc79b" font-size="17" text-anchor="middle">audio over Wi-Fi</text>
+  <path d="M1035 268V326H562V300" stroke="#a6acad" stroke-width="2.5" stroke-dasharray="1 8" fill="none" stroke-linecap="round"/>
+  <path d="M552 300l10-10 10 10" stroke="#a6acad" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="798" y="356" fill="#a6acad" font-size="17" text-anchor="middle">shared clock, and "send that packet again"</text>
+</svg>
